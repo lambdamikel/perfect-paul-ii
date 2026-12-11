@@ -71,7 +71,9 @@ in step with the Votrax voice.
 `firmware/perfectpaul2-sp0256-pwm.uf2` onto a PWM card, flash the new one: the
 old build lacked a setting that halves the PWM library's output rate, so every
 word came out at double speed and an octave up. The I2S images were never
-affected.
+affected by that. All four SP0256 images are now rebuilt from the current
+source, which also makes a lone allophone hold until the next one, as the
+real chip does.
 
 ### October 15th 2026
 
