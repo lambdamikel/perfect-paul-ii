@@ -27,7 +27,8 @@
    board, proven against both backends. Kept identical rather than tuned: the
    SP0256's own rate is 10 kHz and gets resampled up, so nothing here wants a
    different output rate, and three 71-sample buffers keep the stop byte's
-   latency under 20 ms. */
+   latency under 20 ms. On PWM that also needs AUDIO_HALF_FREQ, set in
+   CMakeLists.txt: pico_audio_pwm itself always runs at 22058 Hz. */
 #define AUDIO_SAMPLE_RATE 11025u
 #define AUDIO_BUFFER_SAMPLES 71u
 
