@@ -46,20 +46,25 @@ written narrowly enough that it cannot match a DECtalk build. See
 
 ## Provenance
 
-**SP0256-AL2.** The I2S images are built from the merged tree at the commit
-that added the firmware, both presets clean with no warnings. The I2S firmware
-image is the one running on the author's card; everything here passes
-`pico-apple2/sp0256/host/run_tests.sh` (19 checks) and renders audio
-byte-identical to LambdaSpeak 4's independently validated renderer.
+**SP0256-AL2.** All four images were rebuilt on 2026-12-11 from the current
+tree, both presets clean with no warnings, and both card firmwares were heard
+on their cards. Everything here passes `pico-apple2/sp0256/host/run_tests.sh`.
+When the firmware was added, its audio was checked byte-identical to
+LambdaSpeak 4's independently validated renderer; that comparison predates
+the sustain change below.
 
 **The PWM images were rebuilt on 2026-12-11. The earlier ones played twice too
 fast.** `pico_audio_pwm` always plays at 22058 Hz, and the SP0256 build fills
 at 11025 Hz without the `AUDIO_HALF_FREQ` that makes the library repeat each
 sample, so every word came out at double speed and an octave up. The I2S
 images were never affected. The rebuilt card firmware was heard on the PWM
-card at the right speed. It is built from the current tree, so it also
-includes the 2026-10-21 change that lets a halted SP0256-AL2 keep sounding,
-as the real part does. The I2S images predate that change.
+card at the right speed.
+
+**All four also include the 2026-10-21 change that lets a halted SP0256-AL2
+keep sounding, as the real part does.** An allophone sent with nothing after
+it holds until the next one or the stop byte, rather than cutting to silence.
+English lines end on a pause, so they are unaffected. Heard on both cards:
+the I2S and PWM firmware each hold a lone `AA` until `$90` stops it.
 
 **Votrax SC-01.** Built from `pico-apple2/sc01/` exactly as committed, both
 presets clean (the one warning is an unused helper in the shared
