@@ -64,7 +64,8 @@ words, and the talking ELIZA.
 second time: stage 2 of its 6502 rules now matches the SC-01 firmware's,
 and its durations and mouth shapes are the SC-01's. `RUN VHEAD` on
 `disk/sc01.dsk`. Checked on a simulated 6502 against the firmware over 4000
-words and 500 sentences; not yet run on the card.
+words and 500 sentences, and it runs on the card in a real Apple II, the mouth
+in step with the Votrax voice.
 
 ### October 15th 2026
 
@@ -1638,6 +1639,8 @@ I2S card.
   back at exactly the rate the animation assumes. A dropped or late allophone
   would show as the mouth drifting out of step, which is far easier to see than
   to hear. It does not drift. See [The vector head](#the-vector-head).
+  The SC-01 build of the head runs on the card as well, in step with the
+  Votrax voice.
 
 Together with the earlier self test, the card is now exercised on plain text,
 phoneme/singing mode, interactive use, allophones, and a timed burst from

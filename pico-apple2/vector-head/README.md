@@ -256,6 +256,9 @@ deliberately planted error, long and short vowels swapped, gives 87
 mismatches in the test's own 191 words, so the check bites.
 The binary is 11,924 bytes, 170 fewer than the SP0256 head's.
 
+**It runs on the card.** On a real Apple II, from `disk/sc01.dsk`, with the
+SC-01 firmware on the I2S card, the mouth stays in step with the voice.
+
 ---
 
 ## Memory
