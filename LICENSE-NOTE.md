@@ -39,3 +39,12 @@ obliges the distributor to provide complete corresponding source for the whole
 work, which cannot be done for the DECtalk core, so a single binary linking
 both would be undistributable by anybody. The two UF2s are built by two
 independent CMake projects and never share object code.
+
+`sc01/` is kept separate in the same way. Its core is a port of MAME's Votrax
+SC-01 simulation under **BSD-3-Clause**, copyright Olivier Galibert (text in
+`sc01/core/LICENSE`, MAME's original in `sc01/vendor/mame-votrax/`). The
+firmware around it reuses `sp0256/nrl.c` and is therefore **GPL-3** as a
+whole, which BSD-3 permits. It is a third independent CMake project with no
+DECtalk in it. Its 512-byte phoneme ROM, `sc01/rom/sc01a.bin`, is a dump of
+Votrax's mask ROM: no licence in this repository applies to it, and it ships
+for the same reason as the SP0256-AL2 mask ROM, so the firmware can be rebuilt.

@@ -17,6 +17,12 @@ build/
 # ignore above still protects against committing one by accident.
 !firmware/perfectpaul2-sp0256-*.uf2
 
+# ...and the Votrax SC-01 firmware, for the same reason: GPL-3, with a BSD-3
+# core, all of it in pico-apple2/sc01/. Its phoneme ROM is admitted by name,
+# since the build cannot be reproduced without it.
+!firmware/perfectpaul2-sc01-*.uf2
+!pico-apple2/sc01/rom/sc01a.bin
+
 # Build products of the host tools and the 6502 sources. The sources, the
 # generated tables and the disk image are tracked; anything an assembler,
 # a compiler or Python produces from them is not.
@@ -28,3 +34,8 @@ pico-apple2/sp0256/host/pp2_render
 pico-apple2/sp0256/host/second_utterance
 pico-apple2/sp0256/host/sustain_test
 pico-apple2/sp0256/host/say_rules
+pico-apple2/sc01/host/pp2_render
+pico-apple2/sc01/host/proto_test
+pico-apple2/sc01/host/sc01_text
+pico-apple2/sc01/host/sc01_mktab
+pico-apple2/sc01/host/sc01_rom.c
