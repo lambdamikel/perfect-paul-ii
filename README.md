@@ -5,18 +5,20 @@
 A speech synthesizer card for the Apple II, built on a Raspberry Pi Pico.
 Named for DECtalk's default voice, `[:np]`.
 
-**One card, two voices.** Flash either firmware; the hardware is identical and
-cannot tell which it is running.
+**One card, three voices.** Flash any of the firmwares; the hardware is
+identical and cannot tell which it is running.
 
 | | |
 |---|---|
 | **DECtalk** | plain text, and singing in DECtalk's phoneme mode. The 1980s DEC voice the card is named for. |
 | **SP0256-AL2** | an emulated General Instrument SP0256-AL2 — the chip in the Amstrad **SSA-1** and the Radio Shack **Speech/Sound Cartridge** — with **English text-to-speech** in firmware via the 1976 Naval Research Laboratory letter-to-sound rules, *and* a **native allophone mode** for writing speech by hand the way the 1980s listings do. |
+| **Votrax SC-01** | a simulated Votrax SC-01-A — the chip in the **Mockingboard**, the **Type 'N Talk** and Tandy's **TRS-80 Voice Synthesizer** — built from the die by MAME and run here in fixed point. English through the same NRL rules, the chip's 64 phonemes by name or number, and its **four pitches** of inflection. |
 
-Drive either from BASIC with `POKE`. The SP0256 firmware is also the one you
-can simply download and flash: it is GPL-3 throughout, so ready images live in
-[`firmware/`](firmware/) — see
-[The SP0256-AL2 firmware](#the-sp0256-al2-firmware).
+Drive any of them from BASIC with `POKE`. The SP0256 and SC-01 firmwares are
+the ones you can simply download and flash: they are GPL-3, so ready images
+live in [`firmware/`](firmware/) — see
+[The SP0256-AL2 firmware](#the-sp0256-al2-firmware) and
+[The Votrax SC-01 firmware](#the-votrax-sc-01-firmware).
 
 **And it has a face.** [The vector head](#the-vector-head) is the 1985 CPC
 wireframe head ported to the Apple II, lip-synced to the SP0256 firmware and
@@ -25,13 +27,35 @@ speaking whatever you type.
 ![Perfect Paul II, final revision 2 board](images/perfect-paul-ii-v2.jpg)
 
 **Status: finished.** The final revision 2 board has been fabricated,
-assembled and tested in an Apple II, and everything works — on both firmwares.
+assembled and tested in an Apple II, and everything works — on the DECtalk and
+SP0256 firmwares, and the new SC-01 firmware runs its demo disk on the I2S
+build.
 The card announces itself out loud at power-up, and both audio paths — I2S
 through a MAX98357A and PWM through a PAM8403 — are on the board, selected with
 a jumper.
 **The Gerbers are published:** [`pcb/gerbers-v2.zip`](pcb/gerbers-v2.zip).
 
 ## Latest News
+
+### December 11th 2026
+
+**A third voice: the Votrax SC-01.** Same card, another `.uf2`, and the Apple
+II gets the chip from the Mockingboard, the Type 'N Talk and Tandy's TRS-80
+Voice Synthesizer. See [The Votrax SC-01 firmware](#the-votrax-sc-01-firmware).
+
+Nothing is sampled. The voice is MAME's simulation of the chip, built from
+its die by Olivier Galibert: the SC-01-A's own 512-byte phoneme ROM, played
+through models of its switched-capacitor filters. In floating point that
+would need 263% of the RP2040's core, so it was ported to plain C and then
+to fixed point, which now takes 46% at 125 MHz and stays within 0.13 of a
+16-bit step of the same maths done in `double`.
+
+It speaks English through the same 1976 NRL rules as the SP0256 firmware,
+the chip's 64 phonemes by name or number, and the raw chip word a
+Mockingboard writes, with the SC-01's two bits of inflection. Ready images
+are in [`firmware/`](firmware/). The demo disk [`disk/sc01.dsk`](disk/)
+brings Tandy's own 1980 demo, a phoneme tour with the data sheet's example
+words, and the talking ELIZA.
 
 ### October 15th 2026
 
@@ -137,6 +161,16 @@ by Jenny List.
   - [Testing it without hardware](#testing-it-without-hardware)
   - [The bug that cost an evening](#the-bug-that-cost-an-evening)
   - [Known limits](#known-limits)
+- [The Votrax SC-01 firmware](#the-votrax-sc-01-firmware)
+  - [What makes it shippable](#what-makes-it-shippable)
+  - [Flashing the SC-01 images](#flashing-the-sc-01-images)
+  - [Talking to the SC-01](#talking-to-the-sc-01)
+  - [The chip does not go quiet by itself](#the-chip-does-not-go-quiet-by-itself)
+  - [English on the SC-01](#english-on-the-sc-01)
+  - [The SC-01 demo disk](#the-sc-01-demo-disk)
+  - [Testing the SC-01 firmware](#testing-the-sc-01-firmware)
+  - [Floating point would need 263% of a core](#floating-point-would-need-263-of-a-core)
+  - [SC-01 limits](#sc-01-limits)
 - [The vector head](#the-vector-head)
   - [Running it](#running-it)
   - [The rules run on the 6502 as well](#the-rules-run-on-the-6502-as-well)
@@ -1194,6 +1228,207 @@ must speak more than once".
   share a vowel.
 * **1976 rules, no dictionary.** They will get words wrong.
 
+## The Votrax SC-01 firmware
+
+A **third firmware for the same card**. Flash
+[`firmware/perfectpaul2-sc01-i2s.uf2`](firmware/) and the Apple II gains a
+**Votrax SC-01-A**: the chip in the **Mockingboard**, the **Type 'N Talk** and
+Tandy's **TRS-80 Voice Synthesizer**. It greets you at power-up with "Hello.
+This is Perfect Paul two, with a Votrax voice."
+
+No hardware change. Same slot interface, same 74LVC245, same audio stage,
+same stop byte, and the same way to send English (`POKE` the text, then
+`POKE 13`).
+
+The voice is a simulation of the chip built from its die: MAME's `votrax`
+device by Olivier Galibert, which runs the SC-01-A's own 512-byte phoneme ROM
+through models of its switched-capacitor filters — F1, F2, F3, F4, the noise
+shaper and the glottal wave — from capacitor areas measured on the die.
+Nothing is sampled.
+
+Source and full documentation: [`pico-apple2/sc01/`](pico-apple2/sc01/).
+
+### What makes it shippable
+
+It is the SP0256 arrangement again, with a third licence in the mix:
+
+* **The core is BSD-3.** `pico-apple2/sc01/core/` is a plain-C port of MAME's
+  `votrax.cpp`, copyright Olivier Galibert, and keeps that licence. MAME's
+  original sits beside it in `vendor/mame-votrax/`, unmodified.
+* **The firmware is GPL-3**, because its text mode uses the SP0256 firmware's
+  `nrl.c`. BSD-3 code may be part of a GPL-3 work, and the BSD notice travels
+  with the images in [`firmware/README.md`](firmware/README.md).
+* **The phoneme ROM is included.** `rom/sc01a.bin` is a 512-byte dump of
+  Votrax's mask ROM, checked against the hashes MAME lists. It ships for the
+  same reason the AL2's mask ROM does: without it nobody can rebuild the
+  firmware, and the UF2s contain it anyway.
+
+There is no DECtalk anywhere in it. It builds as its own CMake project from
+`pico-apple2/sc01/` plus two shared files, `pico-apple2/sp0256/nrl.c` and
+`pico-apple2/apple2_slot_rx.pio`.
+
+### Flashing the SC-01 images
+
+| file | |
+|---|---|
+| `firmware/perfectpaul2-sc01-i2s.uf2` | the card firmware, I2S audio (GP20/21/22) |
+| `firmware/perfectpaul2-sc01-pwm.uf2` | the card firmware, PWM audio (GP28) |
+| `firmware/perfectpaul2-sc01-selftest-i2s.uf2` | self test, I2S — needs no Apple II |
+| `firmware/perfectpaul2-sc01-selftest-pwm.uf2` | self test, PWM |
+
+Hold `BOOTSEL`, connect USB, copy the file to the RP2 volume. As with the
+SP0256 images, pick the one matching the audio stage you built: an image for
+the other backend is silent, while every counter on the USB console looks
+healthy.
+
+### Talking to the SC-01
+
+The SP0256 firmware's protocol, with the SC-01's phonemes in place of the
+allophones. It adds the one thing the SC-01 has and the AL2 lacks:
+**inflection**, two bits of pitch, where 3 is the highest.
+`SP = -16192` for slot 4, or `SP = -16256 + 16 * SL`.
+
+| byte | meaning | BASIC |
+|---|---|---|
+| `$B0` 176 | **English text** mode for every line from now on (the default) | `POKE SP,176` |
+| `$B1` 177 | **phoneme** mode for every line from now on | `POKE SP,177` |
+| `$20`–`$7E` | text, buffered | `POKE SP,ASC(C$)` |
+| `$0D` 13 | speak the buffered line | `POKE SP,13` |
+| `$08`, `$7F` | backspace | |
+| `$C0`–`$FF` | **one raw phoneme**, code = byte AND 63, at the current inflection | `POKE SP,192+P` |
+| `$B4`–`$B7` 180–183 | **inflection** 0–3 from now on; sticky | `POKE SP,180+I` |
+| `$B2` 178, *xx* | the next byte goes to the chip **as written**: bits 0–5 the phoneme, bits 6–7 the inflection, the word a Mockingboard's 6522 writes | `POKE SP,178: POKE SP,W` |
+| `$03`, `$90` 144 | immediate stop, queue dropped | `POKE SP,144` |
+
+```basic
+10 SP = -16192
+20 A$ = "HELLO THERE": GOSUB 100: REM ENGLISH, THE DEFAULT
+30 POKE SP,177: REM PHONEMES
+40 A$ = "H EH1 L O U1 PA1": GOSUB 100
+50 POKE SP,183: REM INFLECTION 3, THE HIGHEST
+60 A$ = "H EH1 L O U1 PA1": GOSUB 100
+70 POKE SP,180: POKE SP,176: REM PITCH 0, ENGLISH AGAIN
+80 END
+100 FOR I = 1 TO LEN(A$): POKE SP,ASC(MID$(A$,I,1)): NEXT
+110 POKE SP,13: RETURN
+```
+
+In phoneme mode a line is the data sheet's 64 names (`EH3 PA0 A1 … STOP`, any
+case) or decimal codes 0–63, separated by spaces, commas or semicolons. Each
+may end in `:n` for an inflection of its own. The names carry digits of their
+own (`A1`, `I3`, `UH2`), which is why the inflection needs the colon. These all
+say "hello":
+
+    H EH1 L O U1 PA1
+    27 2 24 38 55 62
+    H:0 EH1:1 L:2 O:2 U1:3 PA1:3
+
+`$B2` exists for programs written for the real chip: a Mockingboard speech
+listing writes one byte per phoneme with the pitch in its top bits, and that
+byte can go to the card unchanged.
+
+As on the SP0256 firmware, **there is no status register** and depth stands in
+for flow control: 4096 phonemes, about five minutes of speech, are buffered
+ahead of the chip.
+
+### The chip does not go quiet by itself
+
+A real SC-01 holds its last phoneme until it is given another, which is why
+Votrax's examples all end on `PA0` or `STOP`. The card does the same for 50 ms
+and then writes STOP itself, so a program that forgets the pause does not
+leave it buzzing. A queue that runs dry in the middle of a word is held the
+same way, which is also what the chip does. English lines always end on a
+pause, so they never need it.
+
+### English on the SC-01
+
+Text mode runs the line through the SP0256 firmware's
+[NRL rules](#text-to-speech) and then maps the result to SC-01 phonemes. The
+SC-01 has its vowels in up to four lengths (`EH`, `EH1`, `EH2`, `EH3`), and
+the 1976 rules mark no stress, so the length is chosen from the word's vowel
+count. The whole line is spoken at the current inflection.
+
+The rules will mispronounce things, and the firmware's own greeting is the
+first example: they read VOTRAX as "VAH-trax", so the greeting spells it
+`VOWTRAX`. That is the fix available to any program, too.
+
+### The SC-01 demo disk
+
+[`disk/sc01.dsk`](disk/) is a bootable 140K ProDOS disk, volume `/SC01/`,
+that starts in a menu. Listings are in [`basic/`](basic/) as `SC.*.bas`.
+
+| program | |
+|---|---|
+| `SC.HELLO` | the smoke test: every input channel says "hello", and the last one rises in pitch |
+| `SC.TALK` | type English, hear English; `0`–`3` on its own sets the pitch |
+| `SC.TYPE` | type phonemes, hear phonemes. Keys go to the card as typed, so `:` and `,` survive (Applesoft's `INPUT` eats both) |
+| `SC.SWEEP` | all 64 phonemes with the data sheet's example words and the lengths the card plays |
+| `SC.TANDY` | the TRS-80 Voice Synthesizer's VOICDEMO, 1980, with the screen kept in step with the voice |
+| `SC.PITCH` | inflection: one word at each pitch, then a statement against a question |
+| `SC.ELIZA` | the SP0256 disk's ELIZA, which only ever sends English |
+
+### Testing the SC-01 firmware
+
+The self test images speak a script in a loop with no Apple II: Tandy's own
+VOICDEMO lines, four lines of English through the rules, one word at all four
+inflections, and on the first pass only all 64 phonemes, named on the USB
+console as they sound. Every five seconds they print a meter: load, the
+slowest buffer, and the rate the audio output actually takes samples at.
+
+On the card firmware, the USB console takes the same protocol as the slot.
+**Ctrl-E** prints the counters (spoken, staged, dropped, rejected, holds,
+mode, inflection) and core 1's load, and the first 24 bytes off the slot are
+traced there.
+
+`pico-apple2/sc01/host/` builds the firmware's own protocol code and the same
+fixed-point core on a PC:
+
+```bash
+cd pico-apple2/sc01/host && make
+./pp2_render -o hi.wav "HELLO THERE"          # English, the default mode
+./pp2_render -P -v -q "H EH1 L O U1 PA1"      # phonemes, every chip write timed
+./pp2_render -p 180,219,194,216,230,247       # raw POKEs, byte for byte
+./sc01_text "HELLO THERE"                     # what the text mode makes of it
+./run_tests.sh                                # the whole suite
+```
+
+`run_tests.sh` checks every word that reaches the chip, the card's own STOPs
+included, the same "hello" by name, number and raw POKE, inflection, rejected
+tokens, and that `core/sc01_fxtab.h` is exactly what its generator,
+`host/sc01_mktab`, makes from MAME's formulas.
+
+### Floating point would need 263% of a core
+
+The SC-01 is the heaviest thing this card has run, and the RP2040 has no FPU.
+MAME's float filters measured 263% of a core on the card, so the core was
+ported to fixed point: signals in Q24, coefficients in Q29, 64-bit products,
+MAME's cubic filters rewritten as biquads. Checked against the same code in
+`double` before it ran on the card, it scores 109.0 dB on a line of Tandy's
+demo and 107.8 dB over 3000 random phonemes, never more than 0.13 of a 16-bit
+step apart. The same code in `float`, MAME's own arithmetic, manages 67.2 dB.
+
+It makes 40 kHz samples at 1401 cycles each, with the sample path, its tables
+and the SDK's 64-bit multiply in SRAM. A linear resampler takes that to
+22.05 kHz, and linear is enough because the SC-01 band-limits itself: above
+5.5 kHz its output is 42 dB down.
+
+| measured on the cards | PWM, 96 MHz | I2S, 125 MHz |
+|---|---|---|
+| SC-01 core + resampler | 60.1–60.6% of core 1 | 46.3–46.5% |
+| output (PWM dither / I2S hand-over) | ≥ 3.5% | ≈ 0% |
+| slowest 128-sample buffer, of 5.8 ms | 3.67 ms | 2.80 ms |
+
+### SC-01 limits
+
+* **No status register**, as on the SP0256 firmware. Depth and pacing instead.
+* **Four pitches.** The SC-01 can lilt but not sing — DECtalk is still the one
+  that sings *Daisy*.
+* **English is a first cut.** Vowel lengths come from a proxy rather than
+  stress, and a line has one pitch: no sentence intonation yet.
+* **Tested on one machine, with the I2S build.** The PWM images are the same
+  source with the other audio backend; the PWM self test has been heard on a
+  PWM card.
+
 ## The vector head
 
 ![The head speaking a typed sentence](images/vhead-talking.png)
@@ -1373,7 +1608,9 @@ between them they cover the three ways the card gets used:
 
 On the SP0256 firmware, the `SP.*` programs on
 [`disk/sp0256.dsk`](disk/sp0256.dsk) cover the same ground — including
-`SP.ELIZA`, interactive, through a chip discontinued decades ago.
+`SP.ELIZA`, interactive, through a chip discontinued decades ago. On the SC-01
+firmware, the `SC.*` programs on [`disk/sc01.dsk`](disk/sc01.dsk) run on the
+I2S card.
 
 - **The vector head** is the hardest thing the card has been asked to do, and
   it works. It is 6502 machine code rather than Applesoft, so it writes to the
@@ -1514,6 +1751,13 @@ shipped by anyone, which is why the two firmwares are two independent CMake
 projects that never share object code. See [`LICENSE-NOTE.md`](LICENSE-NOTE.md).
 
 
+**`pico-apple2/sc01/` is GPL-3 around a BSD-3 core.** Its `core/` is a port of
+MAME's Votrax SC-01 simulation, copyright Olivier Galibert, under BSD-3 (text
+in `core/LICENSE`, MAME's original in `vendor/mame-votrax/`); the firmware
+around it uses `pico-apple2/sp0256/nrl.c` and so is GPL-3 as a whole. It
+contains no DECtalk. `rom/sc01a.bin` is a dump of Votrax's 512-byte mask ROM,
+covered by no licence here, and ships so that the firmware can be rebuilt.
+
 **`pico-apple2/vector-head/` is GPL-3 as well**, because it is generated from
 `pico-apple2/sp0256/` — its letter-to-sound tables come out of that project's
 `nrl.c` — and because the head is a port of the GPL-3 CPC
@@ -1536,9 +1780,8 @@ embeds the core and its 390 KB dictionary. Build your own from your own
 DECtalkMini checkout, and read [LICENSE-NOTE.md](LICENSE-NOTE.md) before
 redistributing anything you build.
 
-**Nor does it cover Apple's system files.** The demo disks
-[`disk/perfect-paul.dsk`](disk/perfect-paul.dsk) and
-[`disk/vhead.dsk`](disk/vhead.dsk) are ProDOS disks, so they carry Apple's
+**Nor does it cover Apple's system files.** The demo disks in
+[`disk/`](disk/) are ProDOS disks, so they carry Apple's
 `PRODOS.SYS` and `BASIC.SYSTEM`, which are there only to make them bootable.
 The listings in [`basic/`](basic/) and the sources in
 [`pico-apple2/vector-head/src/`](pico-apple2/vector-head/src/) are the source
