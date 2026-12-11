@@ -43,6 +43,9 @@ a jumper.
 II gets the chip from the Mockingboard, the Type 'N Talk and Tandy's TRS-80
 Voice Synthesizer. See [The Votrax SC-01 firmware](#the-votrax-sc-01-firmware).
 
+**[There is a video](https://youtu.be/51w0VuRXDJE)**, with Tandy's 1980
+TRS-80 Voice Synthesizer demo running on the Apple II.
+
 Nothing is sampled. The voice is MAME's simulation of the chip, built from
 its die by Olivier Galibert: the SC-01-A's own 512-byte phoneme ROM, played
 through models of its switched-capacitor filters. In floating point that
@@ -186,9 +189,13 @@ by Jenny List.
 
 ## Watch it
 
-[![Perfect Paul II speaking with the SP0256-AL2 firmware](https://i.ytimg.com/vi/zNYNel9VgRk/hqdefault.jpg)](https://youtu.be/zNYNel9VgRk)
+[![Perfect Paul II speaking with the Votrax SC-01 firmware](https://i.ytimg.com/vi/51w0VuRXDJE/hqdefault.jpg)](https://youtu.be/51w0VuRXDJE)
 
-**[Perfect Paul II with the SP0256-AL2 firmware](https://youtu.be/zNYNel9VgRk)**
+**[Votrax SC-01 Core for Perfect Paul \]\[ - And TRS-80 Voice Synthesizer Demonstration on the Apple \]\[](https://youtu.be/51w0VuRXDJE)**
+— the third voice: the Votrax SC-01-A, simulated from its die, running
+Tandy's 1980 TRS-80 Voice Synthesizer demo on the Apple II.
+
+Earlier: **[Perfect Paul II with the SP0256-AL2 firmware](https://youtu.be/zNYNel9VgRk)**
 — the second voice: the emulated SSA-1 chip, speaking English through
 the 1976 NRL letter-to-sound rules and in native allophone mode.
 
