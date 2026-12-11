@@ -76,7 +76,7 @@ build_frames:
         ldx k                           ; the mouth this allophone wants
         lda allo,x
         tax
-        lda allo_viseme,x
+        lda VIS_TAB,x           ; allophone or SC-01 code -> shape
         sta vnow
         cmp lastv
         bne @emit
@@ -183,6 +183,10 @@ blink_add:                              ; blink_at += A/Y
 run_frames:
         lda #MODEALLO                   ; the card may have been left in text
         sta SLOT4
+.ifdef SC01
+        lda #INFLECT                    ; and at another pitch: the SC-01's
+        sta SLOT4                       ; inflection is sticky
+.endif
         ldx #0
 @send:  cpx an
         beq @sent

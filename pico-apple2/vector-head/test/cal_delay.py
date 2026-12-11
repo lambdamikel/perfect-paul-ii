@@ -9,14 +9,15 @@ screen.  So: measure, fit, and let the generator use the fit.
 """
 from py65.devices.mpu6502 import MPU
 from py65.memory import ObservableMemory
+import voice
 
 sym = {}
-for ln in open('../src/vhead.lbl'):
+for ln in open(voice.LBL):
     p = ln.split()
     if len(p) == 3 and p[0] == 'al':
         sym[p[2].lstrip('.')] = int(p[1], 16)
 mem = ObservableMemory(); mpu = MPU(memory=mem)
-for i, b in enumerate(open('../src/vhead.bin', 'rb').read()):
+for i, b in enumerate(open(voice.BIN, 'rb').read()):
     mem[0x6000 + i] = b
 
 CLK = 1020484.0

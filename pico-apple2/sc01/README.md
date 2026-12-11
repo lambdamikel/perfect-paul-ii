@@ -194,6 +194,7 @@ accident. The first 24 bytes off the slot are traced on the console.
 | `SC.TANDY` | the TRS-80 Voice Synthesizer's VOICDEMO, 1980 |
 | `SC.PITCH` | inflection: one word at each pitch, a statement against a question |
 | `SC.ELIZA` | the SP0256 disk's ELIZA, which only ever sends text |
+| `VHEAD` | the vector head (`../vector-head/`), lip-synced to this firmware |
 
 The listings are [`../../basic/SC.*.bas`](../../basic/). Each program's byte
 stream was rendered through `pp2_render` (no rejected tokens), and every

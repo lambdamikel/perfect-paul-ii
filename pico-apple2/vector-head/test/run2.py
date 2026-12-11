@@ -13,9 +13,10 @@ run3.py checks the frames of an actual sentence; this one checks the pieces.
 import io, contextlib, importlib.util, os
 from py65.devices.mpu6502 import MPU
 from py65.memory import ObservableMemory
+import voice
 
 sym = {}
-for ln in open('../src/vhead.lbl'):
+for ln in open(voice.LBL):
     p = ln.split()
     if len(p) == 3 and p[0] == 'al':
         sym[p[2].lstrip('.')] = int(p[1], 16)
@@ -39,7 +40,7 @@ for a in (0xC000, 0xC00C, 0xC050, 0xC051, 0xC052, 0xC053, 0xC054, 0xC055,
     mem.subscribe_to_read([a], soft)
 mem.subscribe_to_write([0xC0C0], lambda addr, value: card.append(value))
 
-for i, b in enumerate(open('../src/vhead.bin', 'rb').read()):
+for i, b in enumerate(open(voice.BIN, 'rb').read()):
     mem[0x6000 + i] = b
 
 spec = importlib.util.spec_from_file_location('mkm', '../tools/mkmouth_a2.py')

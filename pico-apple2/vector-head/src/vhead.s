@@ -116,7 +116,14 @@ cureye  = SCRATCH+26            ; [2]
 KBD     = $C000
 KBDSTRB = $C010
 SLOT4   = $C0C0                 ; the card's write register, slot 4
-MODEALLO = 177                  ; POKE SP,177 -- allophone mode
+MODEALLO = 177                  ; POKE SP,177 -- allophone mode (phoneme
+                                ; mode on the SC-01 firmware: the same byte)
+.ifdef SC01
+INFLECT = 180                   ; POKE SP,180 -- SC-01 inflection 0
+VIS_TAB = sc_viseme             ; SC-01 code -> shape, from sc01data.inc
+.else
+VIS_TAB = allo_viseme           ; allophone -> shape, from headdata_a2.inc
+.endif
 RAWBASE = $C0                   ; one raw allophone, no CR needed
 
 TXTSET  = $C051
@@ -514,12 +521,22 @@ prompt: bit LOWSCR
         jmp getline
 
 msg_title:
+.ifdef SC01
+        .byte "VECTOR HEAD -- SC-01 FIRMWARE, SLOT 4",13
+.else
         .byte "VECTOR HEAD -- SP0256 FIRMWARE, SLOT 4",13
+.endif
         .byte "DRAWING THE HEAD...",13,0
 msg_ask:
         .byte 13,"SAY WHAT? (RETURN ALONE TO STOP)",13,0
 msg_demo:
+.ifdef SC01
+        ; VOWTRAX: the rules say VOTRAX as "VAH-trax", as the firmware's own
+        ; greeting found.
+        .byte "HELLO. I AM A VECTOR HEAD, WITH A VOWTRAX VOICE. ",0
+.else
         .byte "HELLO. I AM A VECTOR HEAD. ",0
+.endif
 
 ; ---------------------------------------------------------------------------
 ; flip -- display the page just drawn, and draw into the other one next time.
@@ -1026,7 +1043,11 @@ pageoff: .byte 0                ; $00 page 1, $20 page 2 -- for plot only
 
         .include "anim.inc"
         .include "nrl.inc"
+.ifdef SC01
+        .include "sc01data.inc"         ; stage 2 tables, durations, shapes
+.else
         .include "durdata.inc"
+.endif
         .include "headdata_a2.inc"
         .include "mouthdata_a2.inc"
 
