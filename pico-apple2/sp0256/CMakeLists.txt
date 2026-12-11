@@ -115,9 +115,16 @@ function(pp2_configure_audio target)
         )
         target_link_libraries(${target} PRIVATE pico_audio_i2s)
     else()
+        # pico_audio_pwm plays one sample per 16 carrier periods, 22058 Hz at
+        # its 48 MHz PIO clock, and converts no rates. AUDIO_HALF_FREQ makes it
+        # play each sample twice, 11029 Hz, which is what the 11025 Hz this
+        # firmware fills at needs -- as the DECtalk build, which fills at the
+        # same rate, has always done. Without it every word came out twice as
+        # fast and an octave up, on the PWM card only (heard 2026-12-11).
         target_compile_definitions(${target} PRIVATE
             SP0256_AUDIO_I2S=0
             SP0256_PWM_GPIO=${SP0256_PWM_GPIO}
+            AUDIO_HALF_FREQ=1
         )
         target_link_libraries(${target} PRIVATE
             pico_audio_pwm

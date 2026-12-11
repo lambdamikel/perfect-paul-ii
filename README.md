@@ -67,6 +67,12 @@ and its durations and mouth shapes are the SC-01's. `RUN VHEAD` on
 words and 500 sentences, and it runs on the card in a real Apple II, the mouth
 in step with the Votrax voice.
 
+**Fixed: the SP0256 PWM images played twice too fast.** If you flashed
+`firmware/perfectpaul2-sp0256-pwm.uf2` onto a PWM card, flash the new one: the
+old build lacked a setting that halves the PWM library's output rate, so every
+word came out at double speed and an octave up. The I2S images were never
+affected.
+
 ### October 15th 2026
 
 **The card now has a face.** The 1985 CPC
