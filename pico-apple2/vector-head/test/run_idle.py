@@ -10,9 +10,10 @@ cal_delay.py's business, not this one's.
 """
 from py65.devices.mpu6502 import MPU
 from py65.memory import ObservableMemory
+import voice
 
 sym = {}
-for ln in open('../src/vhead.lbl'):
+for ln in open(voice.LBL):
     p = ln.split()
     if len(p) == 3 and p[0] == 'al':
         sym[p[2].lstrip('.')] = int(p[1], 16)
@@ -35,7 +36,7 @@ mem.subscribe_to_write([0xC0C0], lambda addr, value: None)
 mem.subscribe_to_write([sym['cureye'], sym['cureye'] + 1],
                        lambda addr, value: eyes.append((value, len(flips))))
 
-for i, b in enumerate(open('../src/vhead.bin', 'rb').read()):
+for i, b in enumerate(open(voice.BIN, 'rb').read()):
     mem[0x6000 + i] = b
 for i, b in enumerate(open('../src/nrldata.bin', 'rb').read()):
     mem[0x0C00 + i] = b

@@ -8,17 +8,16 @@ here against the firmware's own answer for the same text.
 import subprocess, sys, io, contextlib, importlib.util, os
 from py65.devices.mpu6502 import MPU
 from py65.memory import ObservableMemory
+import voice
 
-NRL = '../../sp0256/host/nrl_test'      # build it with sp0256/host/Makefile
 CLK = 1020484.0
 
 sym = {}
-for ln in open('../src/vhead.lbl'):
+for ln in open(voice.LBL):
     p = ln.split()
     if len(p) == 3 and p[0] == 'al':
         sym[p[2].lstrip('.')] = int(p[1], 16)
-names = [l.split()[0][3:] for l in open('../tools/allophones.txt') if l.startswith('SP_')]
-ids = {n: i for i, n in enumerate(names)}
+names = voice.NAMES
 
 spec = importlib.util.spec_from_file_location('mkm', '../tools/mkmouth_a2.py')
 mkm = importlib.util.module_from_spec(spec)
@@ -64,7 +63,7 @@ def session(lines, realdelay=False, check_frames=False):
     mem.subscribe_to_write([0xC0C0],
                            lambda addr, value: card.append((value, mpu.processorCycles)))
 
-    for i, b in enumerate(open('../src/vhead.bin', 'rb').read()):
+    for i, b in enumerate(open(voice.BIN, 'rb').read()):
         mem[0x6000 + i] = b
     for i, b in enumerate(open('../src/nrldata.bin', 'rb').read()):
         mem[0x0C00 + i] = b
@@ -93,13 +92,15 @@ def session(lines, realdelay=False, check_frames=False):
     return mem, card, flips, frames, n
 
 
-def expect(text):
-    out = subprocess.run([NRL, text], capture_output=True, text=True).stdout
-    toks = next(l for l in out.splitlines() if 'al2 :' in l).split('al2 :')[1].split()
-    return [ids[t] for t in toks if t in ids]
+expect = voice.expect
 
 
-TEXTS = ["HELLO. I AM A VECTOR HEAD. ",
+# The head's own opening line, read out of the binary under test, since the
+# two heads say different ones.
+_bin = open(voice.BIN, 'rb').read()
+_at = sym['msg_demo'] - 0x6000
+DEMO = _bin[_at:_bin.index(0, _at)].decode()
+TEXTS = [DEMO,
          "THE QUICK BROWN FOX JUMPS OVER THE LAZY DOG",
          "WHAT DO YOU WANT TO TALK ABOUT",
          "MICHAEL'S APPLE TWO E HAS 2 CARDS"]
@@ -114,8 +115,8 @@ for b in got:
         if cur:
             runs.append(cur)
         cur = []
-    else:
-        cur.append(b & 0x3F)
+    elif b >= 0xC0:                 # a raw code; the SC-01 head also sends
+        cur.append(b & 0x3F)        # an inflection byte, which is not one
 if cur:
     runs.append(cur)
 
@@ -125,7 +126,7 @@ for text, allo in zip(TEXTS, runs):
     exp = expect(text)
     ok = (allo == exp)
     bad += not ok
-    print('  %-44s %3d allophones  %s' % ('"%s"' % text[:42], len(allo),
+    print('  %-44s %3d %s  %s' % ('"%s"' % text[:42], len(allo), voice.UNIT,
                                           'match' if ok else 'MISMATCH'))
     if not ok:
         print('     6502: %s' % ' '.join(names[c] for c in allo))
@@ -172,7 +173,7 @@ for a in (0xC000, 0xC00C, 0xC050, 0xC051, 0xC052, 0xC053, 0xC054, 0xC055,
     mem.subscribe_to_read([a], soft2)
 mem.subscribe_to_write([0xC0C0],
                        lambda addr, value: card.append((value, mpu.processorCycles)))
-for i, b in enumerate(open('../src/vhead.bin', 'rb').read()):
+for i, b in enumerate(open(voice.BIN, 'rb').read()):
     mem[0x6000 + i] = b
 for i, b in enumerate(open('../src/nrldata.bin', 'rb').read()):
     mem[0x0C00 + i] = b

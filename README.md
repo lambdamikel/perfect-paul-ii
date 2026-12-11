@@ -21,8 +21,8 @@ live in [`firmware/`](firmware/) — see
 [The Votrax SC-01 firmware](#the-votrax-sc-01-firmware).
 
 **And it has a face.** [The vector head](#the-vector-head) is the 1985 CPC
-wireframe head ported to the Apple II, lip-synced to the SP0256 firmware and
-speaking whatever you type.
+wireframe head ported to the Apple II, lip-synced to the SP0256 and SC-01
+firmwares and speaking whatever you type.
 
 ![Perfect Paul II, final revision 2 board](images/perfect-paul-ii-v2.jpg)
 
@@ -59,6 +59,13 @@ Mockingboard writes, with the SC-01's two bits of inflection. Ready images
 are in [`firmware/`](firmware/). The demo disk [`disk/sc01.dsk`](disk/)
 brings Tandy's own 1980 demo, a phoneme tour with the data sheet's example
 words, and the talking ELIZA.
+
+**The vector head speaks with the SC-01's voice too.** The same head, built a
+second time: stage 2 of its 6502 rules now matches the SC-01 firmware's,
+and its durations and mouth shapes are the SC-01's. `RUN VHEAD` on
+`disk/sc01.dsk`. Checked on a simulated 6502 against the firmware over 4000
+words and 500 sentences, and it runs on the card in a real Apple II, the mouth
+in step with the Votrax voice.
 
 ### October 15th 2026
 
@@ -1373,6 +1380,7 @@ that starts in a menu. Listings are in [`basic/`](basic/) as `SC.*.bas`.
 | `SC.TANDY` | the TRS-80 Voice Synthesizer's VOICDEMO, 1980, with the screen kept in step with the voice |
 | `SC.PITCH` | inflection: one word at each pitch, then a statement against a question |
 | `SC.ELIZA` | the SP0256 disk's ELIZA, which only ever sends English |
+| `VHEAD` | [the vector head](#the-vector-head), speaking with the SC-01's voice |
 
 ### Testing the SC-01 firmware
 
@@ -1440,8 +1448,8 @@ and the SDK's 64-bit multiply in SRAM. A linear resampler takes that to
 
 ![The head speaking a typed sentence](images/vhead-talking.png)
 
-A talking wireframe head, lip-synced to the card. Type a sentence; the SP0256
-says it and the mouth moves with it.
+A talking wireframe head, lip-synced to the card. Type a sentence; the card
+says it and the mouth moves with it, in the SP0256's voice or the SC-01's.
 
 It is a port of the CPC
 [vector head](https://github.com/lambdamikel/animated-speaking-cpc-vector-head)
@@ -1463,7 +1471,9 @@ Sources, a much longer write-up and the tests are in
 
 [`disk/vhead.dsk`](disk/vhead.dsk) is the SP0256 demo disk with the head added
 to its menu. It needs the **SP0256-AL2 firmware**, not the DECtalk one, and the
-card in **slot 4**.
+card in **slot 4**. With the **SC-01 firmware**, the head is on its own demo
+disk, [`disk/sc01.dsk`](disk/sc01.dsk), under the same name; see
+[the SC-01 head](pico-apple2/vector-head/README.md#the-sc-01-head).
 
 ```
 RUN VHEAD
@@ -1532,7 +1542,9 @@ change is a block copy: 8.70 ms for the mouth, 3.98 ms for the eyes, into the
 page that is not being displayed.
 
 Measured on a simulated 6502 with the real delay loops running: **worst
-per-shape error +4.5 ms** over a 4.4 s sentence.
+per-shape error +5.9 ms** over a 4.2 s sentence, and +3.0 ms for the SC-01
+head. An earlier +4.5 ms had been measured on a sentence with the wrong vowels:
+the test skipped the rules' initialisation. The head's README has the story.
 
 ## Assembly and first power-up
 
@@ -1627,6 +1639,8 @@ I2S card.
   back at exactly the rate the animation assumes. A dropped or late allophone
   would show as the mouth drifting out of step, which is far easier to see than
   to hear. It does not drift. See [The vector head](#the-vector-head).
+  The SC-01 build of the head runs on the card as well, in step with the
+  Votrax voice.
 
 Together with the earlier self test, the card is now exercised on plain text,
 phoneme/singing mode, interactive use, allophones, and a timed burst from

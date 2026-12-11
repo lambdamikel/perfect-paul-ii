@@ -12,4 +12,7 @@ start:  jsr nrl_init
         rts
 
         .include "nrl.inc"
+.ifdef SC01
+        .include "sc01data.inc"
+.endif
         .include "nrlbuf.inc"

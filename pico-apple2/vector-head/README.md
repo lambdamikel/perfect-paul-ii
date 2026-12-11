@@ -3,8 +3,8 @@
 ![The head speaking a typed sentence](../../images/vhead-talking.png)
 
 A talking wireframe head for the Apple II, speaking through Perfect Paul ][
-with the SP0256-AL2 firmware. Type a sentence; the card says it and the mouth
-moves with it.
+with the SP0256-AL2 firmware or the Votrax SC-01 one. Type a sentence; the card
+says it and the mouth moves with it.
 
 It is a port of the CPC
 [vector head](https://github.com/lambdamikel/animated-speaking-cpc-vector-head)
@@ -30,7 +30,14 @@ RUN VHEAD
 ```
 
 It needs the **SP0256-AL2 firmware**, not the DECtalk one, and the card in
-**slot 4**. The head is drawn once, says a line of its own, and then prompts:
+**slot 4**.
+
+With the **Votrax SC-01 firmware**, use [`disk/sc01.dsk`](../../disk/sc01.dsk)
+instead: the same command, and the head speaks with the SC-01's voice. See
+[The SC-01 head](#the-sc-01-head). Each disk's head only works with its own
+firmware.
+
+The head is drawn once, says a line of its own, and then prompts:
 
 ```
 SAY WHAT? (RETURN ALONE TO STOP)
@@ -153,7 +160,16 @@ Arithmetic is in quarter milliseconds, 16-bit, so adding four seconds of
 allophones up does not wander.
 
 Measured on the simulated 6502, running the real delay loops: **worst
-per-shape error +4.5 ms, mean +0.8 ms** over a 4.4 s sentence.
+per-shape error +5.9 ms, mean +1.1 ms** over a 4.2 s sentence (the SC-01 head:
++3.0 ms and +0.5 ms over 3.9 s).
+
+Those figures replace an earlier +4.5 ms, which was measured on the wrong
+sentence. To save four seconds of drawing, `test/run_time3.py` jumped past
+`start`, and with it past the `jsr nrl_init` that `start` opens with. Without
+the class table the rules still run, and still produce a plausible sentence,
+with the right consonants and the wrong vowels, so a test that times the head
+against its own frame list could never notice. It now keeps the `jsr` and
+checks what it timed against the firmware.
 
 ### The delay loop
 
@@ -194,6 +210,57 @@ a ten-word sentence pauses about 150 ms between Return and the first sound.
 
 ---
 
+## The SC-01 head
+
+The same head, assembled a second time for the Votrax SC-01 firmware:
+
+```sh
+ca65 -D SC01 ...        # src/build.sh does both; vhead_sc01.bin
+```
+
+Everything that draws, blinks and keeps time is the same code. Three things
+change, all of them tables or a stage the tables feed:
+
+**Stage 2 of the rules.** Both firmwares run the same `nrl.c`, so stage 1,
+letters to phonemes, is shared and so is `VHNRL.BIN`. Stage 2 is the SC-01
+firmware's [`text_sc01.c`](../sc01/text_sc01.c), ARPAbet to the SC-01's 64
+phonemes. `src/sc01s2.inc` transcribes its code, and
+`tools/mksc01_a2.py` generates its tables from the C. It is the AL2 approach
+again. That stage is smaller than the AL2's: SC-01 plosives carry their own
+closure, so no pauses get inserted, and vowel length comes from how many
+vowels the word has, because the rules mark no stress. The generator also
+checks, line by line, that the C still reads the way the transcription
+assumes, and stops if it does not.
+
+**The durations**, measured the same way, out of the SC-01 firmware's host
+renderer: `d(X) = samples("PA1 X X PA1") - samples("PA1 X PA1")`. They are
+the same at all four inflections, and they add up. Over the fox sentence the
+table's sum is 9 samples short of the real 86061, about 0.4 ms in 3.9 s.
+
+**The mouth table.** The ten shapes are Michael's, and each class is defined
+by sound in `mkhead.py`: shut for M P B, oo for the rounded ones, fv, th and
+so on. Each SC-01 phoneme goes into the class of the sound it makes. That is
+the same class the AL2 table gives the same sound, so R, ER, CH, SH and ZH
+round the lips here too.
+
+The rest is small. The SC-01's inflection is sticky, so the head sends
+inflection 0 (`$B4`) after the mode byte, and a program that left the card
+at a higher pitch does not change the head's voice. Its opening line spells
+the chip `VOWTRAX`, because the rules read VOTRAX as "VAH-trax", as the
+firmware's own greeting found.
+
+The 6502 stage was checked against the firmware's `sc01_text` over **4000
+dictionary words and 500 random sentences**, with punctuation and digits, the
+sentences being what exercise the per-word vowel count: **0 mismatches**. A
+deliberately planted error, long and short vowels swapped, gives 87
+mismatches in the test's own 191 words, so the check bites.
+The binary is 11,924 bytes, 170 fewer than the SP0256 head's.
+
+**It runs on the card.** On a real Apple II, from `disk/sc01.dsk`, with the
+SC-01 firmware on the I2S card, the mouth stays in step with the voice.
+
+---
+
 ## Memory
 
 ```
@@ -231,13 +298,16 @@ Needs [cc65](https://cc65.github.io/) and nothing else:
 sh src/build.sh
 ```
 
-The generated tables are committed, so this works as it stands. To re-derive
-them:
+It builds both heads: `vhead.bin` for the SP0256 firmware and
+`vhead_sc01.bin` for the SC-01. The generated tables are committed, so this
+works as it stands. To re-derive them:
 
 ```sh
 cd tools
 python3 mknrl_a2.py          # from ../../sp0256/nrl.c
 python3 mkdur_a2.py          # from allo_samples.txt
+python3 mksc01_a2.py         # from ../../sc01/text_sc01.c and sc01_samples.txt
+python3 mksc01_a2.py --measure   # ... re-measuring the SC-01 durations first
 python3 mkmouth_a2.py        # from ../src/headdata_a2.inc
 MKHEAD=/path/to/mkhead.py python3 mkhead_a2.py
 ```
@@ -260,6 +330,14 @@ ac -p vhead.dsk VHNRL.BIN BIN 0x0C00 < src/nrldata.bin
 ac -bas vhead.dsk VHEAD < src/vhload.bas
 ```
 
+and for the SC-01 head, onto the SC-01 demo disk:
+
+```sh
+ac -p sc01.dsk VHEAD.BIN BIN 0x6000 < src/vhead_sc01.bin
+ac -p sc01.dsk VHNRL.BIN BIN 0x0C00 < src/nrldata.bin
+ac -bas sc01.dsk VHEAD < src/vhload_sc01.bas
+```
+
 `ac` is [AppleCommander](https://applecommander.github.io/) — use the native
 `ac-linux-amd64` binary, not the jar, which wants Java 25.
 
@@ -272,7 +350,10 @@ sh test/run.sh
 ```
 
 Needs [py65](https://github.com/mnaberez/py65) and Pillow. It builds the
-firmware's host tools for use as an oracle, then:
+firmwares' host tools for use as oracles, then runs everything once per head:
+`VOICE=sp0256` against the SP0256 firmware's `nrl_test`, `VOICE=sc01` against
+the SC-01 firmware's `sc01_text` (`test/voice.py`; `VOICES=sc01 sh
+test/run.sh` runs one).
 
 | | |
 |---|---|

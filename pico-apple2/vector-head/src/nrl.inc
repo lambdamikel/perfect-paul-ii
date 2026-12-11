@@ -674,6 +674,7 @@ nrl_longu:                      ; T S R D L Z N J, and CH
 @zero:  lda #0
         rts
 
+.ifndef SC01                   ; the SC-01 build has its own: sc01s2.inc
 ; ---------------------------------------------------------------------------
 ; nrl_stage2 -- phonemes to AL2, which is where the chip's positional variants
 ; get chosen.  Transcribed from nrl.c; the data sheet's own example words are
@@ -974,6 +975,9 @@ nrl_stage2:
 
 @end:   lda #A_PA5              ; let the last sound finish
         jmp nrl_put
+.else
+        .include "sc01s2.inc"
+.endif
 
 ; ---------------------------------------------------------------------------
 ; nrl_gem -- drop a repeated consonant.

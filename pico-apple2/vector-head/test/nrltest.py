@@ -13,20 +13,20 @@ one being spoken, and the drift is silent.
 import subprocess, sys
 from py65.devices.mpu6502 import MPU
 from py65.memory import ObservableMemory
+import voice
 
-NRL = '../../sp0256/host/nrl_test'      # build it with sp0256/host/Makefile
 
 sym = {}
-for ln in open('nrltest.lbl'):
+for ln in open(voice.HARNESS + '.lbl'):
     p = ln.split()
     if len(p) == 3 and p[0] == 'al':
         sym[p[2].lstrip('.')] = int(p[1], 16)
 
-code = open('nrltest.bin', 'rb').read()
+code = open(voice.HARNESS + '.bin', 'rb').read()
 data = open('../src/nrldata.bin', 'rb').read()
 NRL_ORG = int(next(l.split('=')[1].strip().lstrip('$')
                    for l in open('../src/nrlsym.inc') if l.startswith('NRL_ORG')), 16)
-names = [l.split()[0][3:] for l in open('../tools/allophones.txt') if l.startswith('SP_')]
+names = voice.NAMES
 NAME = {i: n for i, n in enumerate(names)}
 
 
@@ -57,12 +57,7 @@ def run6502(text):
     return [mem[sym['allo'] + i] for i in range(an)], n
 
 
-def runc(text):
-    out = subprocess.run([NRL, text], capture_output=True, text=True).stdout
-    line = next(l for l in out.splitlines() if 'al2 :' in l)
-    toks = line.split('al2 :')[1].split()
-    ids = {n: i for i, n in enumerate(names)}
-    return [ids[t] for t in toks if t in ids]
+runc = voice.expect
 
 
 words = sys.argv[1:]
